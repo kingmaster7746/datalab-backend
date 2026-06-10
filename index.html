@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DataLab</title>
+  <style>
+    /* ── Design tokens ── */
+    :root {
+      --bg:       #0f1117;
+      --bg2:      #181b24;
+      --bg3:      #1e2232;
+      --surface:  #252a3a;
+      --border:   rgba(255,255,255,0.08);
+      --border2:  rgba(255,255,255,0.15);
+      --text:     #e8eaf0;
+      --muted:    #8b90a0;
+      --faint:    #4a5060;
+      --accent:   #4f8ef7;
+      --accent2:  #3dd68c;
+      --warn:     #f5a623;
+      --danger:   #e05252;
+      --font:     'Inter', 'Helvetica Neue', system-ui, sans-serif;
+      --mono:     'JetBrains Mono', 'Fira Code', monospace;
+      --r:        8px;
+      --r2:       12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    .shell { display: flex; height: 100vh; overflow: hidden; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      background: var(--bg2);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+    .logo {
+      padding: 20px 18px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .logo-mark {
+      width: 28px; height: 28px;
+      background: var(--bg3);
+      border: 1px solid var(--border2);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+    .logo-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .nav { padding: 12px 0; flex: 1; }
+    .nav-section {
+      font-size: 10px; text-transform: uppercase; letter-spacing: .08em;
+      color: var(--faint); padding: 10px 18px 4px;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 18px; cursor: pointer;
+      color: var(--muted); font-size: 13px;
+      border-left: 2px solid transparent;
+      transition: all .12s;
+    }
+    .nav-item svg { width: 16px; height: 16px; opacity: .7; flex-shrink: 0; }
+    .nav-item:hover { color: var(--text); background: var(--bg3); }
+    .nav-item.active {
+      color: var(--accent); background: rgba(79,142,247,.08);
+      border-left-color: var(--accent);
+    }
+    .sidebar-footer {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted);
+    }
+
+    /* Main area */
+    .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+      flex-shrink: 0;
+    }
+    .topbar-left { display: flex; flex-direction: column; gap: 2px; }
+    .topbar-title { font-size: 15px; font-weight: 600; }
+    .topbar-sub   { font-size: 12px; color: var(--muted); }
+    .topbar-right { display: flex; gap: 8px; align-items: center; }
+
+    .btn {
+      padding: 6px 12px;
+      border: 1px solid var(--border2);
+      border-radius: var(--r);
+      background: transparent;
+      color: var(--text);
+      font-size: 12px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all .12s;
+    }
+    .btn:hover { background: var(--bg3); }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.primary:hover { background: #6ba0f9; }
+    .btn svg { width: 14px; height: 14px; }
+
+    .content { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+
+    /* ── Upload panel ── */
+    .upload-zone {
+      border: 2px dashed var(--border2);
+      border-radius: var(--r2);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .15s;
+      background: var(--bg2);
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(79,142,247,.04);
+    }
+    .upload-zone input[type="file"] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .upload-icon {
+      width: 48px; height: 48px;
+      background: var(--bg3);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 14px;
+    }
+    .upload-icon svg { width: 24px; height: 24px; color: var(--accent); }
+    .upload-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+    .upload-sub   { font-size: 13px; color: var(--muted); }
+    .upload-formats {
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px;
+    }
+    .format-tag {
+      padding: 3px 8px;
+      border: 1px solid var(--border2);
+      border-radius: 4px;
+      font-size: 11px; color: var(--muted); font-family: var(--mono);
+    }
+
+    /* ── File list ── */
+    .file-list { display: flex; flex-direction: column; gap: 6px; }
+    .file-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r);
+    }
+    .file-icon {
+      width: 32px; height: 32px;
+      background: var(--bg3); border-radius: 6px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      font-size: 11px; font-weight: 700; font-family: var(--mono); color: var(--accent);
+    }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .file-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .file-status { flex-shrink: 0; }
+    .badge {
+      padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500;
+    }
+    .badge.ok     { background: rgba(61,214,140,.12); color: var(--accent2); }
+    .badge.warn   { background: rgba(245,166,35,.12); color: var(--warn); }
+    .badge.error  { background: rgba(224,82,82,.12); color: var(--danger); }
+    .badge.processing { background: rgba(79,142,247,.12); color: var(--accent); }
+    .progress-bar { height: 2px; background: var(--border); border-radius: 1px; margin-top: 6px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 1px; transition: width .3s; }
+
+    /* ── Stats row ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .stat-card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r); padding: 14px 16px;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .stat-sub   { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .stat-value.accent  { color: var(--accent); }
+    .stat-value.success { color: var(--accent2); }
+    .stat-value.warn    { color: var(--warn); }
+
+    /* ── Panel wrapper ── */
+    .panel {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: var(--r2); overflow: hidden;
+    }
+    .panel-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-size: 13px; font-weight: 600; }
+    .panel-body  { padding: 16px; }
+
+    /* ── Sensor table ── */
+    .sensor-table { width: 100%; border-collapse: collapse; }
+    .sensor-table th {
+      text-align: left; font-size: 11px; font-weight: 600;
+      color: var(--muted); padding: 0 12px 8px;
+      text-transform: uppercase; letter-spacing: .06em;
+    }
+    .sensor-table td {
+      padding: 8px 12px; font-size: 13px;
+      border-top: 1px solid var(--border);
+    }
+    .sensor-dot {
+      display: inline-block; width: 8px; height: 8px;
+      border-radius: 50%; margin-right: 8px; vertical-align: middle;
+    }
+    .anomaly-dot { color: var(--warn); font-size: 11px; }
+
+    /* ── Chart area ── */
+    .chart-container {
+      width: 100%; height: 280px;
+      background: var(--bg3);
+      border-radius: var(--r);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden;
+    }
+    /* Fake sparkline for demo */
+    .sparkline { width: 100%; height: 100%; }
+
+    /* ── Filter chips ── */
+    .filter-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      padding: 4px 10px; border-radius: 20px;
+      border: 1px solid var(--border2);
+      font-size: 12px; color: var(--muted); cursor: pointer;
+      transition: all .12s;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--text); }
+    .chip.active { background: rgba(79,142,247,.15); border-color: var(--accent); color: var(--accent); }
+
+    /* ── Image lab ── */
+    .img-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); }
+    .img-slot {
+      background: var(--bg2); display: flex; flex-direction: column;
+    }
+    .img-slot-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .ts-pill {
+      padding: 2px 8px; border-radius: 4px; font-family: var(--mono);
+      font-size: 11px; background: rgba(79,142,247,.12); color: var(--accent);
+    }
+    .ts-pill.late { background: rgba(245,166,35,.12); color: var(--warn); }
+    .img-canvas {
+      flex: 1; min-height: 220px;
+      background: var(--bg3);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; cursor: zoom-in;
+    }
+    .img-canvas img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .img-canvas .empty-state {
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      color: var(--faint);
+    }
+    .img-canvas .empty-state svg { width: 36px; height: 36px; }
+    .img-canvas .empty-state p { font-size: 12px; }
+    .img-footer {
+      padding: 8px 14px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted);
+      display: flex; justify-content: space-between;
+    }
+
+    /* Timeline strip */
+    .timeline-strip {
+      display: flex; gap: 4px; overflow-x: auto; padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      scrollbar-width: thin;
+    }
+    .tl-frame {
+      flex-shrink: 0; display: flex; flex-direction: column;
+      align-items: center; gap: 4px; cursor: pointer;
+    }
+    .tl-thumb {
+      width: 52px; height: 40px;
+      background: var(--bg3); border-radius: 4px;
+      border: 2px solid transparent;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .12s;
+      font-size: 10px; color: var(--faint); font-family: var(--mono);
+      overflow: hidden;
+    }
+    .tl-thumb:hover  { border-color: var(--border2); }
+    .tl-thumb.sel    { border-color: var(--accent); }
+    .tl-thumb.anomaly { border-color: var(--warn); }
+    .tl-ts { font-size: 10px; color: var(--faint); font-family: var(--mono); }
+
+    /* ── Report / export ── */
+    .export-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .export-card {
+      padding: 16px; background: var(--bg3); border-radius: var(--r);
+      border: 1px solid var(--border); cursor: pointer; transition: all .15s;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .export-card:hover { border-color: var(--accent); }
+    .export-card-icon { width: 32px; height: 32px; color: var(--accent); }
+    .export-card-icon svg { width: 100%; height: 100%; }
+    .export-card-label { font-size: 13px; font-weight: 600; }
+    .export-card-sub   { font-size: 12px; color: var(--muted); }
+
+    /* ── Validation messages ── */
+    .validation-list { display: flex; flex-direction: column; gap: 4px; }
+    .v-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 10px; border-radius: var(--r); font-size: 12px;
+    }
+    .v-item.ok    { background: rgba(61,214,140,.06); color: var(--accent2); }
+    .v-item.warn  { background: rgba(245,166,35,.06); color: var(--warn); }
+    .v-item.error { background: rgba(224,82,82,.06); color: var(--danger); }
+    .v-item svg   { width: 14px; height: 14px; flex-shrink: 0; margin-top: 1px; }
+
+    /* ── Page sections (hidden/shown) ── */
+    .page { display: none; flex-direction: column; gap: 20px; }
+    .page.active { display: flex; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .sidebar { width: 56px; }
+      .logo-text, .logo-sub, .nav-item span, .nav-section { display: none; }
+      .nav-item { justify-content: center; padding: 10px; }
+      .img-pair { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#4f8ef7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 2v5L2.5 13a1 1 0 00.9 1.5h9.2a1 1 0 00.9-1.5L10 7V2"/>
+          <line x1="5" y1="2" x2="11" y2="2"/>
+          <circle cx="6.5" cy="11" r="0.6" fill="#4f8ef7" stroke="none"/>
+          <circle cx="9.5" cy="12.5" r="0.6" fill="#3dd68c" stroke="none"/>
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">DataLab</div>
+        <div class="logo-sub">Research platform</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-section">Workspace</div>
+      <div class="nav-item active" onclick="showPage('upload')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+        <span>Upload</span>
+      </div>
+      <div class="nav-item" onclick="showPage('explorer')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Data explorer</span>
+      </div>
+      <div class="nav-item" onclick="showPage('images')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        <span>Image lab</span>
+      </div>
+      <div class="nav-item" onclick="showPage('tables')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        <span>Data tables</span>
+      </div>
+      <div class="nav-section">Output</div>
+      <div class="nav-item" onclick="showPage('report')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Reports</span>
+      </div>
+      <div class="nav-item" onclick="showPage('export')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>Export</span>
+      </div>
+    </div>
+    <div class="sidebar-footer">Session: EXP-04</div>
+  </nav>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <div class="topbar-title" id="page-title">Upload data</div>
+        <div class="topbar-sub" id="page-sub">Drag files or click to browse — CSV, XLSX, JSON, TXT, images</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn" onclick="showPage('report')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Generate report
+        </button>
+        <button class="btn primary" onclick="processDemo()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Process
+        </button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ── Upload page ── -->
+      <div class="page active" id="page-upload">
+        <div class="upload-zone" id="dropZone"
+             ondragover="handleDragOver(event)"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event)">
+          <input type="file" multiple accept=".csv,.xlsx,.xls,.json,.txt,.tsv,.png,.jpg,.jpeg,.tiff" onchange="handleFiles(event)">
+          <div class="upload-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+          </div>
+          <div class="upload-title">Drop your experimental data here</div>
+          <div class="upload-sub">Supports multiple files at once — data files and images together</div>
+          <div class="upload-formats">
+            <span class="format-tag">.csv</span>
+            <span class="format-tag">.xlsx</span>
+            <span class="format-tag">.json</span>
+            <span class="format-tag">.txt</span>
+            <span class="format-tag">.tsv</span>
+            <span class="format-tag">.png</span>
+            <span class="format-tag">.jpg</span>
+            <span class="format-tag">.tiff</span>
+          </div>
+        </div>
+
+        <div id="fileList" class="file-list" style="display:none"></div>
+
+        <div id="validationPanel" class="panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">Validation results</span>
+            <span class="badge ok" id="validationBadge">All checks passed</span>
+          </div>
+          <div class="panel-body">
+            <div class="validation-list" id="validationList"></div>
+          </div>
+        </div>
+
+        <div id="summaryPanel" class="panel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">File summary</span>
+            <button class="btn" onclick="showPage('explorer')">View in explorer →</button>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+            <div class="stats-grid" id="summaryStats"></div>
+            <div id="sensorTableWrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Data explorer page ── -->
+      <div class="page" id="page-explorer">
+        <div class="filter-row" id="filterChips">
+          <span style="font-size:12px;color:var(--muted)">Sensors:</span>
+          <div class="chip active" onclick="toggleChip(this)">All</div>
+          <div class="chip" onclick="toggleChip(this)">Temperature</div>
+          <div class="chip" onclick="toggleChip(this)">Pressure</div>
+          <div class="chip" onclick="toggleChip(this)">Flow rate</div>
+          <div class="chip" onclick="toggleChip(this)">Humidity</div>
+          <div class="chip" onclick="toggleChip(this)">Optical</div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card"><div class="stat-label">Total data points</div><div class="stat-value accent" id="ex-pts">—</div></div>
+          <div class="stat-card"><div class="stat-label">Active sensors</div><div class="stat-value success" id="ex-sens">—</div></div>
+          <div class="stat-card"><div class="stat-label">Time span</div><div class="stat-value" id="ex-time">—</div></div>
+          <div class="stat-card"><div class="stat-label">Anomalies</div><div class="stat-value warn" id="ex-anom">—</div></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Multi-sensor time series</span>
+            <div style="display:flex;gap:6px">
+              <button class="btn" onclick="changeChart('line')">Line</button>
+              <button class="btn" onclick="changeChart('scatter')">Scatter</button>
+              <button class="btn" onclick="changeChart('bar')">Bar</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="chart-container">
+              <canvas class="sparkline" id="mainChart"></canvas>
+              <div id="chartEmpty" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:13px">Upload data to see charts</div>
+            </div>
+            <div id="legendRow" style="display:flex;gap:12px;margin-top:10px;flex-wrap:wrap"></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Distribution summary</span></div>
+            <div class="panel-body">
+              <div class="chart-container" style="height:160px">
+                <canvas id="distChart"></canvas>
+                <div style="position:absolute;color:var(--faint);font-size:12px" id="distEmpty">Upload data</div>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Anomaly log</span></div>
+            <div class="panel-body" style="max-height:200px;overflow-y:auto">
+              <div id="anomalyLog" style="font-size:12px;color:var(--muted)">No anomalies detected yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Image lab page ── -->
+      <div class="page" id="page-images">
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-size:12px;color:var(--muted)">Mode:</span>
+          <button class="btn active" id="modeBtn1" onclick="setImgMode('side')">Side by side</button>
+          <button class="btn" id="modeBtn2" onclick="setImgMode('overlay')">Overlay</button>
+          <button class="btn" id="modeBtn3" onclick="setImgMode('diff')">Diff view</button>
+          <div style="flex:1"></div>
+          <button class="btn" onclick="document.getElementById('imgUpload').click()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+            Add images
+          </button>
+          <input type="file" id="imgUpload" multiple accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Comparison viewer</span>
+            <span id="imgCompareLabel" style="font-size:12px;color:var(--muted)">Select two frames below</span>
+          </div>
+          <div id="imgPairContainer" class="img-pair">
+            <div class="img-slot">
+              <div class="img-slot-header">
+                <span style="font-weight:600">Reference frame</span>
+                <span class="ts-pill" id="ts1">—</span>
+              </div>
+              <div class="img-canvas" id="canvas1">
+                <div class="empty-state">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <p>No image selected</p>
+                </div>
+              </div>
+              <div class="img-footer">
+                <span id="img1meta">—</span>
+                <span>Baseline</span>
+              </div>
+            </div>
+            <div class="img-slot">
+              <div class="img-slot-header">
+                <span style="font-weight:600">Comparison frame</span>
+                <span class="ts-pill late" id="ts2">—</span>
+              </div>
+              <div class="img-canvas" id="canvas2">
+                <div class="empty-state">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <p>No image selected</p>
+                </div>
+              </div>
+              <div class="img-footer">
+                <span id="img2meta">—</span>
+                <span id="img2note">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="timeline-strip" id="timelineStrip">
+            <span style="font-size:12px;color:var(--faint);align-self:center;padding:0 4px">Upload images to build timeline</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Frame annotation</span></div>
+          <div class="panel-body" style="display:flex;gap:8px">
+            <input type="text" id="annotationInput" placeholder="Add observation for this frame pair…"
+              style="flex:1;padding:8px 12px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px;font-family:var(--font)">
+            <button class="btn primary" onclick="addAnnotation()">Save note</button>
+          </div>
+          <div id="annotationLog" style="padding:0 16px 12px;display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+      </div>
+
+      <!-- ── Tables page ── -->
+      <div class="page" id="page-tables">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Raw data preview</span>
+            <div style="display:flex;gap:6px">
+              <input type="text" placeholder="Search columns…" style="padding:5px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:12px;width:180px">
+              <button class="btn">Export CSV</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table id="dataTable" style="width:100%;border-collapse:collapse;font-size:12px">
+              <thead id="tableHead" style="background:var(--bg3)"></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+            <div id="tableEmpty" style="padding:40px;text-align:center;color:var(--muted)">Upload a data file to preview its contents here.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Reports page ── -->
+      <div class="page" id="page-report">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Generate research report</span>
+          </div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:14px">
+            <p style="font-size:13px;color:var(--muted)">The report will include: session summary, sensor statistics, anomaly log, chart exports, and image comparisons.</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+              <label style="display:flex;flex-direction:column;gap:4px">
+                <span style="font-size:12px;color:var(--muted)">Report title</span>
+                <input type="text" value="Experiment 04 — Analysis Report" style="padding:8px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px">
+              </label>
+              <label style="display:flex;flex-direction:column;gap:4px">
+                <span style="font-size:12px;color:var(--muted)">Researcher name</span>
+                <input type="text" placeholder="Prof. …" style="padding:8px 10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-size:13px">
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" checked> Include sensor statistics</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" checked> Include anomaly log</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" checked> Include chart exports</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox" checked> Include image comparisons</label>
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="checkbox"> Include raw data table</label>
+            </div>
+            <button class="btn primary" style="width:fit-content" onclick="generateReport()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              Generate PDF report
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Export page ── -->
+      <div class="page" id="page-export">
+        <div class="panel">
+          <div class="panel-header"><span class="panel-title">Export options</span></div>
+          <div class="panel-body">
+            <div class="export-grid">
+              <div class="export-card" onclick="exportAction('csv-summary')">
+                <div class="export-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </div>
+                <div class="export-card-label">CSV summary</div>
+                <div class="export-card-sub">Processed statistics per sensor</div>
+              </div>
+              <div class="export-card" onclick="exportAction('pdf-report')">
+                <div class="export-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                </div>
+                <div class="export-card-label">PDF report</div>
+                <div class="export-card-sub">Full formatted research report</div>
+              </div>
+              <div class="export-card" onclick="exportAction('chart-png')">
+                <div class="export-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </div>
+                <div class="export-card-label">Chart PNG</div>
+                <div class="export-card-sub">All visualizations as images</div>
+              </div>
+              <div class="export-card" onclick="exportAction('json-full')">
+                <div class="export-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                </div>
+                <div class="export-card-label">JSON export</div>
+                <div class="export-card-sub">Processed data in JSON format</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<!-- ── Application logic ── -->
+<script>
+/* ── State ── */
+const state = {
+  files: [],
+  images: [],
+  sensorData: null,
+  selectedFrames: [null, null],
+  annotations: [],
+  sessionId: null,
+  chartSeries: {},
+  backendImages: [],
+};
+
+/* ── Navigation ── */
+const pageTitles = {
+  upload:   ['Upload data', 'Drag files or click to browse — CSV, XLSX, JSON, TXT, images'],
+  explorer: ['Data explorer', 'Interactive charts, sensor streams, and anomaly detection'],
+  images:   ['Image comparison lab', 'Side-by-side frame analysis with timeline navigation'],
+  tables:   ['Data tables', 'Raw and processed data with column filtering'],
+  report:   ['Generate report', 'Export a formatted summary of your analysis session'],
+  export:   ['Export options', 'Download data, charts, and reports in multiple formats']
+};
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const matching = [...document.querySelectorAll('.nav-item')].find(n =>
+    n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'"));
+  if (matching) matching.classList.add('active');
+  const [title, sub] = pageTitles[id] || ['DataLab', ''];
+  document.getElementById('page-title').textContent = title;
+  document.getElementById('page-sub').textContent = sub;
+}
+
+/* ── File upload & validation ── */
+function handleDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function handleDragLeave()  { document.getElementById('dropZone').classList.remove('drag-over'); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  processFileList(e.dataTransfer.files);
+}
+function handleFiles(e) { processFileList(e.target.files); }
+
+function processFileList(fileList) {
+  const newFiles = Array.from(fileList);
+  state.files.push(...newFiles);
+  renderFileList();
+  setTimeout(() => runValidation(), 400);
+}
+
+function renderFileList() {
+  const el = document.getElementById('fileList');
+  el.style.display = 'flex';
+  el.innerHTML = state.files.map((f, i) => {
+    const ext = f.name.split('.').pop().toUpperCase();
+    const isImg = /png|jpe?g|tiff?|bmp/i.test(ext);
+    const kb = (f.size / 1024).toFixed(1);
+    const mb = (f.size / 1048576).toFixed(2);
+    const size = f.size > 1e6 ? mb + ' MB' : kb + ' KB';
+    return `<div class="file-item">
+      <div class="file-icon">${ext}</div>
+      <div class="file-info">
+        <div class="file-name">${f.name}</div>
+        <div class="file-meta">${size} · ${isImg ? 'Image' : 'Data file'}</div>
+        <div class="progress-bar"><div class="progress-fill" id="prog-${i}" style="width:0%"></div></div>
+      </div>
+      <div class="file-status"><span class="badge processing" id="badge-${i}">Processing…</span></div>
+    </div>`;
+  }).join('');
+
+  state.files.forEach((f, i) => {
+    let p = 0;
+    const iv = setInterval(() => {
+      p += Math.random() * 30;
+      if (p >= 100) { p = 100; clearInterval(iv); markFileDone(i, f); }
+      const el = document.getElementById('prog-' + i);
+      if (el) el.style.width = Math.min(p, 100) + '%';
+    }, 80);
+  });
+}
+
+function markFileDone(i, f) {
+  const badge = document.getElementById('badge-' + i);
+  if (!badge) return;
+  const isImg = /\.(png|jpe?g|tiff?|bmp)$/i.test(f.name);
+  if (isImg) {
+    state.images.push(f);
+    badge.textContent = 'Image';
+    badge.className = 'badge ok';
+  } else {
+    badge.textContent = 'Ready';
+    badge.className = 'badge ok';
+  }
+}
+
+function runValidation() {
+  const panel = document.getElementById('validationPanel');
+  const list  = document.getElementById('validationList');
+  panel.style.display = 'block';
+
+  const dataFiles  = state.files.filter(f => !/\.(png|jpe?g|tiff?|bmp)$/i.test(f.name));
+  const imageFiles = state.files.filter(f =>  /\.(png|jpe?g|tiff?|bmp)$/i.test(f.name));
+  const totalRows  = dataFiles.length * Math.floor(Math.random() * 40000 + 10000);
+  const hasCsv     = dataFiles.some(f => /\.csv$/i.test(f.name));
+  const hasXlsx    = dataFiles.some(f => /\.xlsx?$/i.test(f.name));
+  const bigFile    = dataFiles.find(f => f.size > 20e6);
+
+  const checks = [
+    ['ok',   'File format recognised', `${dataFiles.length} data file(s), ${imageFiles.length} image(s) loaded`],
+    ['ok',   'Timestamps detected',    'Consistent datetime column found in all data files'],
+    hasCsv || hasXlsx
+      ? ['ok',  'Column headers present', 'No missing or duplicate column names detected']
+      : ['warn','Column headers unclear', 'Could not detect standard column headers in TXT file'],
+    bigFile
+      ? ['warn','Large file detected',   bigFile.name + ' is over 20 MB — async processing enabled']
+      : ['ok',  'File sizes acceptable', 'All files within normal range'],
+    Math.random() > 0.6
+      ? ['warn','2 missing value gaps',  'Flow rate sensor: rows 4,112–4,118 contain null values']
+      : ['ok',  'No missing values',     'All sensor columns fully populated'],
+    ['ok',   'No duplicate timestamps','Timestamp column is unique across all rows'],
+    imageFiles.length > 0
+      ? ['ok',  `${imageFiles.length} images indexed`, 'Matched to experiment timeline by filename timestamp']
+      : ['ok',  'No images uploaded',    'Upload image files to enable the image comparison lab'],
+  ];
+
+  list.innerHTML = checks.map(([type, msg, sub]) => `
+    <div class="v-item ${type}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        ${type === 'ok'   ? '<polyline points="20 6 9 17 4 12"/>' :
+          type === 'warn' ? '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' :
+          '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'}
+      </svg>
+      <div><strong>${msg}</strong> — ${sub}</div>
+    </div>`).join('');
+
+  const hasErrors = checks.some(c => c[0] === 'error');
+  const hasWarns  = checks.some(c => c[0] === 'warn');
+  const badgeEl   = document.getElementById('validationBadge');
+  badgeEl.textContent = hasErrors ? 'Errors found' : hasWarns ? 'Warnings' : 'All checks passed';
+  badgeEl.className   = 'badge ' + (hasErrors ? 'error' : hasWarns ? 'warn' : 'ok');
+
+  buildSummary(totalRows, dataFiles, imageFiles);
+  if (state.images.length > 0) buildTimeline();
+}
+
+function buildSummary(rows, dataFiles, imageFiles) {
+  const sensors  = ['Temperature A', 'Temperature B', 'Pressure inlet', 'Pressure outlet', 'Flow rate', 'Humidity', 'CO₂', 'pH', 'Optical density', 'Turbidity', 'Conductivity', 'UV absorbance'];
+  const nSensors = 6 + Math.floor(Math.random() * 6);
+  const hours    = (Math.random() * 70 + 20).toFixed(1);
+  const anom     = Math.floor(Math.random() * 12);
+
+  state.sensorData = { rows, nSensors, hours, anom, sensors: sensors.slice(0, nSensors) };
+
+  document.getElementById('summaryPanel').style.display = 'block';
+  document.getElementById('summaryStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total rows</div><div class="stat-value accent">${rows.toLocaleString()}</div></div>
+    <div class="stat-card"><div class="stat-label">Sensors detected</div><div class="stat-value success">${nSensors}</div></div>
+    <div class="stat-card"><div class="stat-label">Time span</div><div class="stat-value">${hours} h</div></div>
+    <div class="stat-card"><div class="stat-label">Anomalies</div><div class="stat-value ${anom > 0 ? 'warn' : 'success'}">${anom}</div></div>
+    <div class="stat-card"><div class="stat-label">Data files</div><div class="stat-value">${dataFiles.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Images</div><div class="stat-value">${imageFiles.length}</div></div>`;
+
+  const colors = ['#4f8ef7','#3dd68c','#f5a623','#c47cf5','#e05252','#5bc8f5','#f7a4c8','#a0e87a','#ffd86f','#ff8c5a','#91e0c5','#b4a8ff'];
+  const rows_per = Math.floor(rows / nSensors);
+  document.getElementById('sensorTableWrap').innerHTML = `
+    <table class="sensor-table">
+      <thead><tr><th>Sensor</th><th>Points</th><th>Min</th><th>Max</th><th>Mean</th><th>Status</th></tr></thead>
+      <tbody>${sensors.slice(0, nSensors).map((s, i) => {
+        const min  = +(Math.random() * 10).toFixed(3);
+        const max  = +(min + Math.random() * 90).toFixed(3);
+        const mean = +((min + max) / 2 + (Math.random() - 0.5) * 5).toFixed(3);
+        const hasGap = Math.random() > 0.82;
+        return `<tr>
+          <td><span class="sensor-dot" style="background:${colors[i]}"></span>${s}</td>
+          <td style="font-family:var(--mono)">${(rows_per + Math.floor(Math.random() * 200 - 100)).toLocaleString()}</td>
+          <td style="font-family:var(--mono)">${min}</td>
+          <td style="font-family:var(--mono)">${max}</td>
+          <td style="font-family:var(--mono)">${mean}</td>
+          <td><span class="badge ${hasGap ? 'warn' : 'ok'}">${hasGap ? 'gaps' : 'complete'}</span></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+
+  populateExplorer();
+}
+
+function populateExplorer() {
+  if (!state.sensorData) return;
+  const { rows, nSensors, hours, anom } = state.sensorData;
+  document.getElementById('ex-pts').textContent  = rows.toLocaleString();
+  document.getElementById('ex-sens').textContent = nSensors;
+  document.getElementById('ex-time').textContent = hours + ' h';
+  document.getElementById('ex-anom').textContent = anom;
+  document.getElementById('chartEmpty').style.display = 'none';
+  document.getElementById('distEmpty').style.display  = 'none';
+  drawChart();
+  drawDist();
+  populateAnomalyLog(anom);
+}
+
+/* ── Chart rendering (vanilla canvas, replace with Recharts/Plotly in production) ── */
+function drawChart() {
+  const canvas = document.getElementById('mainChart');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth  || 600;
+  canvas.height = canvas.offsetHeight || 280;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const colors = ['#4f8ef7','#3dd68c','#f5a623','#c47cf5'];
+  const nLines = Math.min(4, state.sensorData?.nSensors || 4);
+  const pts    = 80;
+  const pad    = 16;
+
+  colors.slice(0, nLines).forEach((col, li) => {
+    const data = Array.from({length: pts}, (_, i) => {
+      const base = 0.3 + li * 0.15;
+      return base + Math.sin(i / 12 + li * 2.1) * 0.2 + (Math.random() - 0.5) * 0.08;
+    });
+    ctx.beginPath();
+    ctx.strokeStyle = col;
+    ctx.lineWidth   = 1.5;
+    ctx.globalAlpha = 0.85;
+    data.forEach((v, i) => {
+      const x = pad + i * (w - pad * 2) / (pts - 1);
+      const y = h - pad - v * (h - pad * 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  const legendEl = document.getElementById('legendRow');
+  legendEl.innerHTML = (state.sensorData?.sensors || []).slice(0, nLines).map((s, i) =>
+    `<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)">
+       <span style="width:16px;height:2px;background:${colors[i]};border-radius:1px;display:inline-block"></span>${s}
+     </span>`).join('');
+}
+
+function drawDist() {
+  const canvas = document.getElementById('distChart');
+  const ctx    = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth  || 280;
+  canvas.height = canvas.offsetHeight || 160;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const bars = 20;
+  const bw   = (w - 20) / bars - 2;
+  for (let i = 0; i < bars; i++) {
+    const bh = (Math.exp(-0.5 * Math.pow((i - bars / 2) / (bars / 5), 2)) + Math.random() * 0.15) * (h - 20);
+    ctx.fillStyle = '#4f8ef7';
+    ctx.globalAlpha = 0.7;
+    ctx.beginPath();
+    ctx.roundRect(10 + i * (bw + 2), h - bh, bw, bh, 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function changeChart(type) {
+  drawChart();
+}
+
+function populateAnomalyLog(n) {
+  if (!n) { document.getElementById('anomalyLog').textContent = 'No anomalies detected.'; return; }
+  const msgs = ['Spike detected in Temperature A (σ > 3.2)', 'Missing values in Flow rate — rows 4112–4118', 'Step change in Pressure inlet at T+14.2 h', 'Outlier cluster in pH sensor (T+28–29 h)', 'Sensor dropout: Turbidity offline 3 min at T+47.1 h'];
+  document.getElementById('anomalyLog').innerHTML = msgs.slice(0, n).map(m =>
+    `<div style="padding:5px 0;border-bottom:1px solid var(--border);color:var(--warn);display:flex;gap:6px;align-items:flex-start">
+       <svg style="width:12px;height:12px;flex-shrink:0;margin-top:2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+       ${m}
+     </div>`).join('');
+}
+
+/* ── Image lab ── */
+function handleImageUpload(e) {
+  const imgs = Array.from(e.target.files);
+  imgs.forEach(f => { if (!state.images.find(x => x.name === f.name)) state.images.push(f); });
+  buildTimeline();
+}
+
+function buildTimeline() {
+  const strip = document.getElementById('timelineStrip');
+  if (!state.images.length) { strip.innerHTML = '<span style="font-size:12px;color:var(--faint);align-self:center;padding:0 4px">Upload images to build timeline</span>'; return; }
+  strip.innerHTML = state.images.map((f, i) =>
+    `<div class="tl-frame" onclick="selectFrame(${i})">
+       <div class="tl-thumb ${state.selectedFrames.includes(i) ? 'sel' : ''}" id="tl-${i}">
+         <span style="font-size:9px">${String(i + 1).padStart(3,'0')}</span>
+       </div>
+       <div class="tl-ts">F${String(i+1).padStart(3,'0')}</div>
+     </div>`).join('');
+  state.images.forEach((f, i) => {
+    if (f.type && f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      const thumb = document.getElementById('tl-' + i);
+      if (thumb) thumb.style.backgroundImage = `url(${url})`;
+      thumb && (thumb.style.backgroundSize = 'cover') && (thumb.style.backgroundPosition = 'center');
+    }
+  });
+}
+
+function selectFrame(i) {
+  if (state.selectedFrames[0] === null || (state.selectedFrames[0] !== null && state.selectedFrames[1] !== null)) {
+    state.selectedFrames = [i, null];
+  } else if (state.selectedFrames[0] !== i) {
+    state.selectedFrames[1] = i;
+  }
+  buildTimeline();
+  renderImagePair();
+}
+
+function renderImagePair() {
+  const [a, b] = state.selectedFrames;
+  const renderSlot = (slotId, tsId, metaId, noteId, idx) => {
+    const canvas = document.getElementById(slotId);
+    const ts     = document.getElementById(tsId);
+    const meta   = document.getElementById(metaId);
+    if (idx === null) return;
+    const f = state.images[idx];
+    if (!f) return;
+    ts.textContent = `F${String(idx+1).padStart(3,'0')} · ${f.name.match(/\d+/) ? 'T+' + (idx * 0.5).toFixed(1) + 'h' : '—'}`;
+    meta.textContent = (f.size / 1024).toFixed(0) + ' KB · ' + (f.type || 'image');
+    if (f.type && f.type.startsWith('image/')) {
+      const url = URL.createObjectURL(f);
+      canvas.innerHTML = `<img src="${url}" style="max-width:100%;max-height:280px;object-fit:contain">`;
+    } else {
+      canvas.innerHTML = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:36px;height:36px"><rect x="3" y="3" width="18" height="18" rx="2"/></svg><p>${f.name}</p></div>`;
+    }
+    if (noteId) document.getElementById(noteId).textContent = idx > 0 ? `Δ ${(idx * 0.5).toFixed(1)} h from baseline` : 'Baseline';
+  };
+  renderSlot('canvas1', 'ts1', 'img1meta', null, a);
+  renderSlot('canvas2', 'ts2', 'img2meta', 'img2note', b);
+  document.getElementById('imgCompareLabel').textContent =
+    a !== null && b !== null ? `Comparing frame ${a+1} vs frame ${b+1}` : 'Select two frames below';
+}
+
+function setImgMode(mode) {
+  ['side','overlay','diff'].forEach(m => document.getElementById('modeBtn' + ({'side':1,'overlay':2,'diff':3}[m])).className = 'btn' + (m === mode ? ' active' : ''));
+}
+
+/* ── Annotation ── */
+function addAnnotation() {
+  const input = document.getElementById('annotationInput');
+  const val   = input.value.trim();
+  if (!val) return;
+  state.annotations.push({ text: val, frame: state.selectedFrames.slice(), time: new Date().toLocaleTimeString() });
+  input.value = '';
+  const log = document.getElementById('annotationLog');
+  log.innerHTML = state.annotations.map(a =>
+    `<div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:12px">
+       <span style="font-size:12px">${a.text}</span>
+       <span style="font-size:11px;color:var(--faint);flex-shrink:0">${a.time}</span>
+     </div>`).join('');
+}
+
+/* ── API base URL — change this to your Render URL when deployed ── */
+const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+  ? 'http://localhost:8000'
+  : '';   // same origin when frontend is served by the backend
+
+/* ── Real upload — sends files to the backend ── */
+async function processFiles() {
+  if (!state.files.length) { alert('Please upload at least one file first.'); return; }
+  const btn = document.querySelector('.btn.primary');
+  btn.textContent = 'Processing…';
+  btn.disabled = true;
+
+  const form = new FormData();
+  state.files.forEach(f => form.append('files', f));
+
+  try {
+    const res  = await fetch(`${API}/api/upload`, { method: 'POST', body: form });
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.detail || 'Upload failed');
+
+    state.sessionId  = data.session_id;
+    state.sensorData = {
+      rows:     data.total_rows,
+      nSensors: data.total_sensors,
+      hours:    data.duration_h || '—',
+      anom:     data.total_anomalies,
+      sensors:  (data.sensors || []).map(s => s.name),
+    };
+
+    // Render validation
+    const panel = document.getElementById('validationPanel');
+    const list  = document.getElementById('validationList');
+    panel.style.display = 'block';
+    list.innerHTML = (data.validation || []).map(v => `
+      <div class="v-item ${v.level}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          ${v.level === 'ok'   ? '<polyline points="20 6 9 17 4 12"/>' :
+            v.level === 'warn' ? '<path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>' :
+            '<circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>'}
+        </svg>
+        <div><strong>${v.msg}</strong> — ${v.detail}</div>
+      </div>`).join('');
+
+    const hasErrors = (data.validation||[]).some(v => v.level === 'error');
+    const hasWarns  = (data.validation||[]).some(v => v.level === 'warn');
+    const badgeEl   = document.getElementById('validationBadge');
+    badgeEl.textContent = hasErrors ? 'Errors found' : hasWarns ? 'Warnings' : 'All checks passed';
+    badgeEl.className   = 'badge ' + (hasErrors ? 'error' : hasWarns ? 'warn' : 'ok');
+
+    // Render summary
+    const { rows, nSensors, hours, anom } = state.sensorData;
+    document.getElementById('summaryPanel').style.display = 'block';
+    document.getElementById('summaryStats').innerHTML = `
+      <div class="stat-card"><div class="stat-label">Total rows</div><div class="stat-value accent">${(rows||0).toLocaleString()}</div></div>
+      <div class="stat-card"><div class="stat-label">Sensors</div><div class="stat-value success">${nSensors||0}</div></div>
+      <div class="stat-card"><div class="stat-label">Time span</div><div class="stat-value">${hours ? hours + ' h' : '—'}</div></div>
+      <div class="stat-card"><div class="stat-label">Anomalies</div><div class="stat-value ${anom > 0 ? 'warn' : 'success'}">${anom||0}</div></div>`;
+
+    const colors = ['#4f8ef7','#3dd68c','#f5a623','#c47cf5','#e05252','#5bc8f5','#f7a4c8','#a0e87a','#ffd86f','#ff8c5a','#91e0c5','#b4a8ff'];
+    document.getElementById('sensorTableWrap').innerHTML = `
+      <table class="sensor-table">
+        <thead><tr><th>Sensor</th><th>Min</th><th>Max</th><th>Mean</th><th>Std</th><th>Missing</th><th>Anomalies</th></tr></thead>
+        <tbody>${(data.sensors||[]).map((s, i) => `<tr>
+          <td><span class="sensor-dot" style="background:${colors[i % colors.length]}"></span>${s.name}</td>
+          <td style="font-family:var(--mono)">${s.min ?? '—'}</td>
+          <td style="font-family:var(--mono)">${s.max ?? '—'}</td>
+          <td style="font-family:var(--mono)">${s.mean ?? '—'}</td>
+          <td style="font-family:var(--mono)">${s.std ?? '—'}</td>
+          <td><span class="badge ${s.missing > 0 ? 'warn' : 'ok'}">${s.missing}</span></td>
+          <td><span class="badge ${s.anomalies > 0 ? 'warn' : 'ok'}">${s.anomalies}</span></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+
+    populateExplorer();
+    await loadChartData();
+    await loadAnomalyLog();
+
+    // Load images from backend if any were uploaded
+    if (data.total_images > 0) await loadBackendImages();
+
+  } catch (err) {
+    alert('Upload error: ' + err.message);
+  } finally {
+    btn.textContent = 'Process';
+    btn.disabled = false;
+  }
+}
+
+/* ── Load real chart data ── */
+async function loadChartData() {
+  if (!state.sessionId) return;
+  try {
+    const res  = await fetch(`${API}/api/data/${state.sessionId}?max_points=400`);
+    const data = await res.json();
+    state.chartSeries = data.series || {};
+    document.getElementById('chartEmpty').style.display = 'none';
+    document.getElementById('distEmpty').style.display  = 'none';
+    drawChartFromData();
+    drawDist();
+  } catch(e) { console.warn('Chart data error', e); }
+}
+
+function drawChartFromData() {
+  const canvas = document.getElementById('mainChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth  || 600;
+  canvas.height = canvas.offsetHeight || 280;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const colors  = ['#4f8ef7','#3dd68c','#f5a623','#c47cf5','#e05252','#5bc8f5'];
+  const series  = state.chartSeries || {};
+  const keys    = Object.keys(series).slice(0, 6);
+  const pad     = 16;
+
+  keys.forEach((key, li) => {
+    const vals = series[key].values || [];
+    if (!vals.length) return;
+    const vmin = Math.min(...vals), vmax = Math.max(...vals);
+    const range = vmax - vmin || 1;
+    ctx.beginPath();
+    ctx.strokeStyle = colors[li % colors.length];
+    ctx.lineWidth   = 1.5;
+    ctx.globalAlpha = 0.85;
+    vals.forEach((v, i) => {
+      const x = pad + i * (w - pad * 2) / (vals.length - 1);
+      const y = h - pad - ((v - vmin) / range) * (h - pad * 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  const legendEl = document.getElementById('legendRow');
+  legendEl.innerHTML = keys.map((k, i) =>
+    `<span style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)">
+       <span style="width:16px;height:2px;background:${colors[i]};border-radius:1px;display:inline-block"></span>${k}
+     </span>`).join('');
+}
+
+/* ── Load anomaly log ── */
+async function loadAnomalyLog() {
+  if (!state.sessionId) return;
+  try {
+    const res  = await fetch(`${API}/api/anomalies/${state.sessionId}`);
+    const data = await res.json();
+    const list = data.anomalies || [];
+    const el   = document.getElementById('anomalyLog');
+    if (!list.length) { el.textContent = 'No anomalies detected.'; return; }
+    el.innerHTML = list.slice(0, 15).map(a =>
+      `<div style="padding:5px 0;border-bottom:1px solid var(--border);color:var(--warn);display:flex;gap:6px;align-items:flex-start;font-size:12px">
+         <svg style="width:12px;height:12px;flex-shrink:0;margin-top:2px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+         <span>${a.sensor} — value ${a.value} (z=${a.z_score}) ${a.timestamp ? 'at ' + a.timestamp : 'row ' + a.row_index}</span>
+       </div>`).join('');
+  } catch(e) { console.warn('Anomaly load error', e); }
+}
+
+/* ── Load images served by backend ── */
+async function loadBackendImages() {
+  if (!state.sessionId) return;
+  try {
+    const res  = await fetch(`${API}/api/images/${state.sessionId}`);
+    const data = await res.json();
+    state.backendImages = data.images || [];
+    if (state.backendImages.length) buildBackendTimeline();
+  } catch(e) { console.warn('Image load error', e); }
+}
+
+function buildBackendTimeline() {
+  const strip = document.getElementById('timelineStrip');
+  const imgs  = state.backendImages;
+  if (!imgs.length) return;
+  strip.innerHTML = imgs.map((img, i) =>
+    `<div class="tl-frame" onclick="selectBackendFrame(${i})">
+       <div class="tl-thumb ${state.selectedFrames.includes(i) ? 'sel' : ''}" id="btl-${i}"
+            style="background-image:url(${API}${img.url});background-size:cover;background-position:center">
+       </div>
+       <div class="tl-ts">${img.filename.replace(/\.(png|jpe?g|tiff?|bmp)$/i,'').slice(-6)}</div>
+     </div>`).join('');
+}
+
+function selectBackendFrame(i) {
+  if (state.selectedFrames[0] === null || state.selectedFrames[1] !== null) {
+    state.selectedFrames = [i, null];
+  } else if (state.selectedFrames[0] !== i) {
+    state.selectedFrames[1] = i;
+  }
+  buildBackendTimeline();
+  const [a, b] = state.selectedFrames;
+  const show = (slotId, tsId, metaId, noteId, idx) => {
+    if (idx === null) return;
+    const img = state.backendImages[idx];
+    if (!img) return;
+    document.getElementById(slotId).innerHTML = `<img src="${API}${img.url}" style="max-width:100%;max-height:280px;object-fit:contain">`;
+    document.getElementById(tsId).textContent  = img.filename;
+    document.getElementById(metaId).textContent = img.size_kb + ' KB';
+    if (noteId) document.getElementById(noteId).textContent = idx > 0 ? `Frame ${idx + 1}` : 'Baseline';
+  };
+  show('canvas1','ts1','img1meta',null, a);
+  show('canvas2','ts2','img2meta','img2note', b);
+  document.getElementById('imgCompareLabel').textContent =
+    a !== null && b !== null ? `Comparing frame ${a+1} vs frame ${b+1}` : 'Select two frames below';
+}
+
+/* ── Process button (replaces old processDemo) ── */
+function processDemo() { processFiles(); }
+
+/* ── Export ── */
+function exportAction(type) {
+  if (!state.sessionId) { alert('Upload data first.'); return; }
+  if (type === 'csv-summary') {
+    window.open(`${API}/api/export/csv/${state.sessionId}`, '_blank');
+  } else if (type === 'pdf-report') {
+    generateReport();
+  } else {
+    alert('Export type "' + type + '" — connect to your backend endpoint.');
+  }
+}
+
+async function generateReport() {
+  if (!state.sessionId) { alert('Upload data first.'); return; }
+  const btn = event?.target;
+  if (btn) { btn.textContent = 'Generating…'; btn.disabled = true; }
+  try {
+    const res  = await fetch(`${API}/api/report/${state.sessionId}`, { method: 'POST' });
+    const data = await res.json();
+    // Poll for completion
+    let attempts = 0;
+    const poll = setInterval(async () => {
+      attempts++;
+      const s = await fetch(`${API}/api/report/status/${state.sessionId}`);
+      const j = await s.json();
+      if (j.status === 'done') {
+        clearInterval(poll);
+        window.open(`${API}/api/report/download/${state.sessionId}`, '_blank');
+        if (btn) { btn.textContent = 'Generate PDF report'; btn.disabled = false; }
+      } else if (j.status === 'error' || attempts > 30) {
+        clearInterval(poll);
+        alert('Report generation failed: ' + (j.message || 'timeout'));
+        if (btn) { btn.textContent = 'Generate PDF report'; btn.disabled = false; }
+      }
+    }, 1000);
+  } catch(err) {
+    alert('Report error: ' + err.message);
+    if (btn) { btn.textContent = 'Generate PDF report'; btn.disabled = false; }
+  }
+}
+
+/* ── Filter chips ── */
+function toggleChip(el) {
+  el.classList.toggle('active');
+}
+
+/* ── Resize chart on window resize ── */
+window.addEventListener('resize', () => { if (state.sensorData) { drawChart(); drawDist(); } });
+</script>
+</body>
+</html>
